@@ -63,9 +63,10 @@ The ViewModel layer serves as the bridge between the C++ Model and the QML front
 * **`LoginViewModel`**: Handles the authentication flow, including vault creation and login. It securely passes passwords to the model and updates the UI state based on authentication success or failure.
 * **`DiaryViewModel`**: Manages the state and operations for individual diary entries (reading, editing, deleting, saving).
 * **`DiaryListModel`**: Inherits from `QAbstractListModel` to provide a model for QML list views (like a list of recent entries). It interacts with `DiaryManager` to load and display entry metadata.
-* **`SessionViewModel`**: Coordinates auto-locking and application session states, interfacing with `SessionManager` and `DiaryManager`.
-* **`SecurePasswordInput`**: A specialized component for handling password input securely within the UI before it reaches the backend.
-* **`ClipboardSanitizer`**: A utility to monitor the system clipboard and securely wipe it after a timeout to prevent sensitive data leakage.
+*   **`SessionViewModel`**: Coordinates auto-locking and application session states, interfacing with `SessionManager` and `DiaryManager`.
+*   **`SecurePasswordInput`**: A specialized component for handling password input securely within the UI before it reaches the backend.
+*   **`ClipboardSanitizer`**: A utility to monitor the system clipboard and securely wipe it after a timeout to prevent sensitive data leakage.
+*   **`TextHighlighter`**: A utility component that applies background-color highlighting to currently selected text in a QML TextArea/TextEdit.
 
 ### 3. The View Layer (`/ui` & `Main.qml`)
 

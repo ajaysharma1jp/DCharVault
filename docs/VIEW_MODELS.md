@@ -5,6 +5,10 @@ This document defines the ViewModel layer of DCharVault. Located in the `/viewmo
 ## `LoginViewModel`
 Manages the authentication flow, vault creation, and system-level UI states.
 
+### Q_PROPERTIES (Bound to QML)
+*   `ClipboardSanitizer* sanitizer` (READ, CONSTANT)
+    Exposes the clipboard sanitizer utility to QML.
+
 ### Q_INVOKABLE Methods (Callable from QML)
 *   `void authenticate(SecurePasswordInput* passwordField, const QString& dbUrl)`
     Attempts to unlock an existing vault by passing the secure password buffer to the `DiaryManager`.
@@ -79,7 +83,14 @@ Coordinates auto-locking and application session states, interfacing directly wi
 *   `void setTimeoutSeconds(uint32_t seconds)`
     Updates the session inactivity timeout.
 
+### Public Slots
+*   `void onApplicationStateChanged(Qt::ApplicationState state)`
+    Reacts to application background/foreground state changes to trigger locking logic.
+*   `void onVaultOpened()`
+    Notified when the vault is opened to initialize the session.
+
 ### Signals (Emitted to QML)
+*   `void lockStateChanged()`: Emitted when the `isLocked` property changes.
 *   `void sessionLocked()`: Emitted when the vault enters the locked state.
 *   `void sessionUnlocked()`: Emitted when the vault returns to the active state.
 *   `void timeLimitChanged()`: Emitted when the timeout duration is modified.
@@ -119,3 +130,25 @@ A background security utility that monitors the operating system's clipboard and
     A Qt Slot connected to the OS clipboard. It detects if the user copies new data externally and aborts the wipe timer if necessary.
 *   `void executeSanitization()`
     The internal execution method that performs the actual memory overwrite of the clipboard.
+
+### Signals (Emitted to QML)
+*   `void clipboardSanitized()`: Emitted after the clipboard has been securely wiped.
+*   `void externalClipboardDetected()`: Emitted when an external clipboard change is detected, interrupting the sanitization flow.
+
+---
+
+## `TextHighlighter`
+A utility component that applies a background-color highlight to the currently selected text in a QML TextArea/TextEdit.
+
+### Q_PROPERTIES (Bound to QML)
+*   `QQuickTextDocument* textDocument` (READ, WRITE, NOTIFY)
+    The text document instance to apply highlights to.
+
+### Q_INVOKABLE Methods (Callable from QML)
+*   `void applyHighlight(int selStart, int selEnd, const QColor &color)`
+    Applies a highlight color to the specified text range.
+*   `void removeHighlight(int selStart, int selEnd)`
+    Removes the highlight from the specified text range.
+
+### Signals (Emitted to QML)
+*   `void textDocumentChanged()`: Emitted when the associated text document changes.
