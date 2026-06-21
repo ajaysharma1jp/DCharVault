@@ -65,6 +65,14 @@ Re-encrypts and updates an existing entry’s title and content.
 
 Permanently deletes an entry from the database.
 
+#### `lockVault`
+
+```cpp
+[[nodiscard]] DiaryError lockVault();
+```
+
+Securely wipes all memory containing sensitive vault data (such as the master key and decrypted entries) and effectively locks the active session.
+
 ---
 
 ### Data Retrieval
@@ -261,6 +269,37 @@ QByteArray getEntryContent(int64_t id) const;
 ```
 
 Retrieves the raw encrypted content payload for a specific entry.
+
+---
+
+## `SessionManager`
+
+Manages session states and inactivity timeouts. It tracks user activity and provides information to trigger lock events.
+
+### `recordActivity`
+
+```cpp
+void recordActivity();
+```
+
+Updates the last activity timestamp to prevent the session from expiring.
+
+### `lock` / `unlock`
+
+```cpp
+void lock();
+void unlock();
+```
+
+Transitions the internal session state between `Locked` and `Active`.
+
+### `isSessionExpired`
+
+```cpp
+[[nodiscard]] bool isSessionExpired() const;
+```
+
+Checks if the time since the last activity exceeds the configured timeout.
 
 ---
 

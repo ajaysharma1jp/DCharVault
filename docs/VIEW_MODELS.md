@@ -60,6 +60,32 @@ A customized `QAbstractListModel` that provides the QML views with a lightweight
 
 ---
 
+## `SessionViewModel`
+Coordinates auto-locking and application session states, interfacing directly with `DiaryManager`. It provides properties for the UI to react to the application's lock state and configuration for the inactivity timeout.
+
+### Q_PROPERTIES (Bound to QML)
+*   `bool isLocked` (READ, NOTIFY)
+    Indicates whether the vault is currently locked. The UI can bind to this to conditionally show the lock screen.
+*   `uint32_t timeoutSeconds` (READ, WRITE, NOTIFY)
+    The inactivity timeout duration in seconds.
+
+### Q_INVOKABLE Methods (Callable from QML)
+*   `void reportActivity()`
+    Records user interaction in the UI to reset the inactivity timer.
+*   `void lockNow()`
+    Forces an immediate lock of the vault and updates the session state.
+*   `void onUnlockSuccess()`
+    Called when the user successfully authenticates, transitioning the session back to an active state.
+*   `void setTimeoutSeconds(uint32_t seconds)`
+    Updates the session inactivity timeout.
+
+### Signals (Emitted to QML)
+*   `void sessionLocked()`: Emitted when the vault enters the locked state.
+*   `void sessionUnlocked()`: Emitted when the vault returns to the active state.
+*   `void timeLimitChanged()`: Emitted when the timeout duration is modified.
+
+---
+
 ## `SecurePasswordInput`
 A security-focused UI helper component. It intercepts password keystrokes and stores them directly in a memory-safe `SecureString`, preventing the master password from lingering in Qt's standard string buffers.
 
