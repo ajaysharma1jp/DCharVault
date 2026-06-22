@@ -87,6 +87,8 @@ add_library(DCharVault_Core STATIC
     model/DiaryManager.cpp
     model/DiaryEntry.cpp
     model/VaultModel.cpp
+    model/SessionManager.cpp
+
 )
 target_link_libraries(DCharVault_Core PRIVATE ${SODIUM_LIB} Qt6::Core Qt6::Sql Qt6::Gui)
 target_include_directories(DCharVault_Core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
@@ -133,6 +135,7 @@ else()
         ui/desktop/EditorToolbar.qml
         ui/desktop/SidebarView.qml
         ui/desktop/HomeView.qml
+        ui/common/SettingsOverlay.qml
         ui/common/AndroidLogin.qml
     )
 endif()
@@ -152,18 +155,28 @@ qt_add_qml_module(appDCharVault
         model/EncryptionManager.h
         model/TitleGenerators.h
         model/SecureAllocator.h
+        model/SessionManager.h
+
         viewmodel/SecurePasswordInput.h
         viewmodel/DiaryListModel.h
         viewmodel/LoginViewModel.h
         viewmodel/DiaryViewModel.h
         viewmodel/ClipboardSanitizer.h
+        viewmodel/SessionViewModel.h
+        viewmodel/TextHighlighter.h
 
         viewmodel/LoginViewModel.cpp
         viewmodel/DiaryViewModel.cpp
         viewmodel/DiaryListModel.cpp
         viewmodel/SecurePasswordInput.cpp
         viewmodel/ClipboardSanitizer.cpp
+        viewmodel/SessionViewModel.cpp
+        viewmodel/TextHighlighter.cpp
 )
+
+# The auto-generated qmltyperegistrations.cpp does #include <TextHighlighter.h>
+# (angle-bracket), so the viewmodel/ dir must be on the include path.
+target_include_directories(appDCharVault PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/viewmodel)
 
 set_target_properties(appDCharVault PROPERTIES
     MACOSX_BUNDLE_GUI_IDENTIFIER com.example.appDCharVault

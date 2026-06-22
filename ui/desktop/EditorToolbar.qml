@@ -70,7 +70,7 @@ ToolBar {
                 Layout.preferredWidth: stepperRow.implicitWidth + 8
                 Layout.preferredHeight: 32
                 Layout.alignment: Qt.AlignVCenter
-                radius: ThemeManager.radiusDefault
+                radius: ThemeManager.radiusPill
                 color: ThemeManager.bgInput
                 border.color: ThemeManager.lineBorder
 
@@ -150,7 +150,7 @@ ToolBar {
                         background: null
                         onClicked: {
                             let newSize = parseInt(sizeField.text) + 2
-                            if (newSize <= 72) {
+                            if (newSize <= 88) {
                                 root.fontSizeSelected(newSize)
                                 sizeField.text = newSize.toString()
                             }
