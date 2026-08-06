@@ -195,28 +195,89 @@ Page {
         text: "Bold"
         shortcut: StandardKey.Bold
         checkable: true
-        checked: editorArea.cursorSelection.font.bold
-        onTriggered: editorArea.cursorSelection.font.bold = checked
+        onTriggered: richTextController.setBold(editorArea.selectionStart,
+                                                editorArea.selectionEnd,
+                                                checked)
     }
     Action {
         id: italicAction
         text: "Italic"
         shortcut: StandardKey.Italic
         checkable: true
-        checked: editorArea.cursorSelection.font.italic
-        onTriggered: editorArea.cursorSelection.font.italic = checked
+        onTriggered: richTextController.setItalic(editorArea.selectionStart,
+                                                  editorArea.selectionEnd,
+                                                  checked)
     }
     Action {
         id: underlineAction
         text: "Underline"
         shortcut: StandardKey.Underline
         checkable: true
-        checked: editorArea.cursorSelection.font.underline
-        onTriggered: editorArea.cursorSelection.font.underline = checked
+        onTriggered: richTextController.setUnderline(editorArea.selectionStart,
+                                                     editorArea.selectionEnd,
+                                                     checked)
+    }
+    Action {
+        id: bulletListAction
+        text: "Bullet List"
+        onTriggered: {
+            richTextController.toggleBulletList(editorArea.cursorPosition)
+            editorArea.forceActiveFocus()
+        }
     }
 
-    TextHighlighter {
-        id: textHighlighter
+    Action {
+        id: numberedListAction
+        text: "Numbered List"
+        onTriggered: {
+            richTextController.toggleNumberedList(editorArea.cursorPosition)
+            editorArea.forceActiveFocus()
+        }
+    }
+
+    Action {
+        id: blockquoteAction
+        text: "Blockquote"
+        onTriggered: {
+            richTextController.toggleBlockquote(editorArea.selectionStart,
+                                                editorArea.selectionEnd)
+            editorArea.forceActiveFocus()
+        }
+    }
+
+    Action {
+        id: strikethroughAction
+        text: "Strikethrough"
+        checkable: true
+        onTriggered: {
+            richTextController.setStrikethrough(editorArea.selectionStart, editorArea.selectionEnd, checked)
+            if (editorArea.selectionStart === editorArea.selectionEnd) {
+                editorArea.cursorSelection.font.strikeout = checked
+            }
+        }
+    }
+
+    Action {
+        id: clearFormattingAction
+        text: "Clear Formatting"
+        onTriggered: {
+            richTextController.clearAllFormatting(editorArea.selectionStart, editorArea.selectionEnd)
+
+            // If there's no selection, also reset the visual cursor
+            if (editorArea.selectionStart === editorArea.selectionEnd) {
+                let format = richTextController.currentCharFormat(editorArea.cursorPosition)
+                editorArea.cursorSelection.font.pointSize = format.fontSize
+                editorArea.cursorSelection.font.bold = false
+                editorArea.cursorSelection.font.italic = false
+                editorArea.cursorSelection.font.underline = false
+                editorArea.cursorSelection.font.strikeout = false
+            }
+            editorArea.forceActiveFocus()
+        }
+    }
+
+    RichTextController {
+        id: richTextController
         textDocument: editorArea.textDocument
     }
 
@@ -226,11 +287,13 @@ Page {
         selectedColor: root.colorMode === 0 ? editorArea.cursorSelection.color : "#FFFF00"
         onAccepted: {
             if (colorMode == 0) {
-                editorArea.cursorSelection.color = selectedColor
+                richTextController.setTextColor(editorArea.selectionStart,
+                                                editorArea.selectionEnd,
+                                                selectedColor)
             } else {
-                textHighlighter.applyHighlight(editorArea.selectionStart,
-                                               editorArea.selectionEnd,
-                                               selectedColor)
+                richTextController.applyHighlight(editorArea.selectionStart,
+                                                  editorArea.selectionEnd,
+                                                  selectedColor)
             }
             editorArea.forceActiveFocus()
         }
@@ -284,15 +347,44 @@ Page {
         isBold: boldAction.checked
         isItalic: italicAction.checked
         isUnderline: underlineAction.checked
+        isStrikethrough: strikethroughAction.checked
+
 
         onBoldClicked: boldAction.trigger()
         onItalicClicked: italicAction.trigger()
         onUnderlineClicked: underlineAction.trigger()
 
-        onFontSizeSelected: size => {
-                                editorArea.cursorSelection.font.pointSize = size
-                                editorArea.forceActiveFocus()
-                            }
+        onBulletListClicked: bulletListAction.trigger()
+        onNumberedListClicked: numberedListAction.trigger()
+        onBlockquoteClicked: blockquoteAction.trigger()
+        onStrikethroughClicked: strikethroughAction.trigger()
+        onClearFormattingClicked: clearFormattingAction.trigger()
+
+        onBlockTypeSelected: function (blockType) {
+            // Clear existing block format if switching to something specific or normal
+            richTextController.clearBlockFormatting(editorArea.selectionStart,
+                                                    editorArea.selectionEnd)
+            if (blockType === "heading1") {
+                richTextController.setHeading(editorArea.selectionStart,
+                                              editorArea.selectionEnd, 1)
+            } else if (blockType === "heading2") {
+                richTextController.setHeading(editorArea.selectionStart,
+                                              editorArea.selectionEnd, 2)
+            } else if (blockType === "heading3") {
+                richTextController.setHeading(editorArea.selectionStart,
+                                              editorArea.selectionEnd, 3)
+            }
+            // if "normal", clearing was enough
+            editorArea.forceActiveFocus()
+        }
+
+        onFontSizeSelected: function (size) {
+            richTextController.setFontSize(editorArea.selectionStart,
+                                           editorArea.selectionEnd, size)
+            if (editorArea.selectionStart === editorArea.selectionEnd) {
+                editorArea.cursorSelection.font.pointSize = size
+            }
+        }
 
         onColorClicked: {
             root.colorMode = 0
@@ -378,14 +470,24 @@ Page {
                     if (editorArea.inputMethodComposing)
                         return
 
-                    let size = editorArea.cursorSelection.font.pointSize
-                    if (size !== undefined && size > 0) {
-                        toolbar.currentFontSize = Math.round(size).toString()
+                    if (richTextController.isBlockEmpty(
+                                editorArea.cursorPosition)) {
+                        richTextController.clearCharFormatting(
+                                    editorArea.cursorPosition,
+                                    editorArea.cursorPosition)
                     }
 
-                    toolbar.isBold = editorArea.cursorSelection.font.bold
-                    toolbar.isItalic = editorArea.cursorSelection.font.italic
-                    toolbar.isUnderline = editorArea.cursorSelection.font.underline
+                    let format = richTextController.currentCharFormat(
+                            editorArea.cursorPosition)
+                    if (format.fontSize !== undefined && format.fontSize > 0) {
+                        toolbar.currentFontSize = Math.round(
+                                    format.fontSize).toString()
+                    }
+
+                    boldAction.checked = format.bold === true
+                    italicAction.checked = format.italic === true
+                    underlineAction.checked = format.underline === true
+                    strikethroughAction.checked = format.strikethrough === true
                 }
             }
         }

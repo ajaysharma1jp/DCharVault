@@ -15,6 +15,7 @@ ToolBar {
     property bool isBold: false
     property bool isItalic: false
     property bool isUnderline: false
+    property bool isStrikethrough: false
 
     signal boldClicked
     signal italicClicked
@@ -25,6 +26,24 @@ ToolBar {
     signal doneClicked
     signal fontSelected(string fontName)
     signal fontSizeSelected(int sizeFont)
+
+    signal bulletListClicked
+    signal numberedListClicked
+    signal blockquoteClicked
+
+    signal strikethroughClicked
+    signal clearFormattingClicked
+
+    property string currentBlockType: "normal"
+    onCurrentBlockTypeChanged: {
+        for (var i = 0; i < blockTypeCombo.model.length; ++i) {
+            if (blockTypeCombo.model[i].value === currentBlockType) {
+                blockTypeCombo.currentIndex = i
+                break
+            }
+        }
+    }
+    signal blockTypeSelected(string blockType)
 
     // A tiny border line for desktop mode
     Rectangle {
@@ -196,7 +215,109 @@ ToolBar {
                 onClicked: root.underlineClicked()
             }
 
+            DCharComboBox {
+                id: blockTypeCombo
+                Layout.preferredWidth: 140
+                Layout.alignment: Qt.AlignVCenter
+                model: ListModel {
+                    ListElement {
+                        text: "Normal"
+                        value: "normal"
+                    }
+                    ListElement {
+                        text: "Heading 1"
+                        value: "heading1"
+                    }
+                    ListElement {
+                        text: "Heading 2"
+                        value: "heading2"
+                    }
+                    ListElement {
+                        text: "Heading 3"
+                        value: "heading3"
+                    }
+                }
+                onActivated: {
+                    root.blockTypeSelected(currentValue)
+                }
+            }
+
+
             ToolButton {
+                text: "<s>S</s>"
+                checkable: true
+                checked: root.isStrikethrough
+                contentItem: Text {
+                    text: parent.text
+                    color: ThemeManager.textMain
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+                onClicked: {
+                    root.strikethroughClicked()
+                    checked = Qt.binding(function () {
+                        return root.isStrikethrough
+                    })
+                }
+            }
+
+            ToolButton {
+                text: "•"
+                font.pixelSize: 20
+                checkable: true
+                checked: root.currentBlockType === "bulletList"
+                contentItem: Text {
+                    text: parent.text
+                    color: ThemeManager.textMain
+                    font: parent.font
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+                onClicked: {
+                    root.bulletListClicked()
+                    checked = Qt.binding(function () {
+                        return root.currentBlockType === "bulletList"
+                    })
+                }
+            }
+            ToolButton {
+                text: "1."
+                checkable: true
+                checked: root.currentBlockType === "numberedList"
+                contentItem: Text {
+                    text: parent.text
+                    color: ThemeManager.textMain
+                    font.bold: true
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+                onClicked: {
+                    root.numberedListClicked()
+                    checked = Qt.binding(function () {
+                        return root.currentBlockType === "numberedList"
+                    })
+                }
+            }
+            ToolButton {
+                text: "❞"
+                checkable: true
+                checked: root.currentBlockType === "blockquote"
+                contentItem: Text {
+                    text: parent.text
+                    color: ThemeManager.textMain
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+                onClicked: {
+                    root.blockquoteClicked()
+                    checked = Qt.binding(function () {
+                        return root.currentBlockType === "blockquote"
+                    })
+                }
+            }
+
+            ToolButton {
+
                 text: "A"
                 font.bold: true
                 palette.buttonText: "red"
@@ -220,6 +341,18 @@ ToolBar {
                     verticalAlignment: Text.AlignVCenter
                 }
                 onClicked: root.highlighterClicked()
+            }
+
+            ToolButton {
+                text: "Tx"
+                font.pixelSize: 16
+                contentItem: Text {
+                    text: parent.text
+                    color: ThemeManager.textMain
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+                onClicked: root.clearFormattingClicked()
             }
 
             ToolButton {

@@ -5,7 +5,7 @@ project(DCharVault VERSION 0.1 LANGUAGES CXX C)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-find_package(Qt6 REQUIRED COMPONENTS Quick Sql QuickControls2 QuickDialogs2)
+find_package(Qt6 REQUIRED COMPONENTS Quick Sql QuickControls2 QuickDialogs2 Network)
 
 qt_standard_project_setup(REQUIRES 6.8)
 
@@ -133,6 +133,7 @@ if(ANDROID)
         # ui/android/EditorToolbar.qml
         ui/android/SidebarView.qml
         ui/android/HomeView.qml
+        ui/android/virtualKeyboardPad.qml
     )
 else()
     list(APPEND APP_QML_FILES
@@ -165,19 +166,23 @@ qt_add_qml_module(appDCharVault
         viewmodel/DiaryListModel.h
         viewmodel/LoginViewModel.h
         viewmodel/DiaryViewModel.h
+        viewmodel/SecureNetworkManager.h
         viewmodel/ClipboardSanitizer.h
         viewmodel/SessionViewModel.h
         viewmodel/TextHighlighter.h
         viewmodel/RichTextController.h
+        viewmodel/DiarySearchModel.h
 
         viewmodel/LoginViewModel.cpp
         viewmodel/DiaryViewModel.cpp
         viewmodel/DiaryListModel.cpp
         viewmodel/SecurePasswordInput.cpp
+        viewmodel/SecureNetworkManager.cpp
         viewmodel/ClipboardSanitizer.cpp
         viewmodel/SessionViewModel.cpp
         viewmodel/TextHighlighter.cpp
         viewmodel/RichTextController.cpp
+        viewmodel/DiarySearchModel.cpp
 )
 
 # The auto-generated qmltyperegistrations.cpp does #include <TextHighlighter.h>
@@ -198,6 +203,7 @@ target_link_libraries(appDCharVault
     PRIVATE Qt6::QuickControls2
     PRIVATE Qt6::QuickDialogs2
     PRIVATE ${SODIUM_LIB}
+    PRIVATE Qt6::Network
 )
 
 if(WIN32)
