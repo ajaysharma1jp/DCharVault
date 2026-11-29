@@ -37,7 +37,9 @@ Page {
     onEntryContentChanged: {
         richTextController.setDocumentHtml(entryContent)
         root.refreshCheckboxOverlay()
+        textAnalyzer.calculateCount(editorArea.textDocument)
     }
+
     property alias readOnly: editorArea.readOnly
 
     function tryNavigateTo(entryId, entryTitle) {
@@ -49,13 +51,27 @@ Page {
             loadEntry(entryId, entryTitle)
         }
     }
+
     function loadEntry(entryId, entryTitle) {
+        if (typeof findReplaceBar !== "undefined" && findReplaceBar) {
+            findReplaceBar.closeAndPurge()
+        }
         root.currentEntryId = entryId
         root.entryTitle = entryTitle
+        root.entryContent = ""
         root.entryContent = diaryViewModel.loadEntryContent(entryId)
         editorArea.textDocument.modified = false
         root.isDirtyState = false
         root.refreshCheckboxOverlay()
+    }
+
+    Connections {
+        target: diarySessionModel
+        function onSessionLocked() {
+            if (typeof findReplaceBar !== "undefined" && findReplaceBar) {
+                findReplaceBar.closeAndPurge()
+            }
+        }
     }
 
     Connections {
@@ -85,6 +101,7 @@ Page {
             richTextController.setDocumentHtml("")
             editorArea.textDocument.modified = false
             root.isDirtyState = false
+            textAnalyzer.calculateCount(editorArea.textDocument)
         }
     }
 
@@ -122,6 +139,18 @@ Page {
         text: "Reload From Disk"
         shortcut: "Ctrl+Shift+R"
         onTriggered: console.log("Reload Triggered! Currently in Development!!")
+    }
+    Action {
+        id: findAction
+        text: "Find"
+        shortcut: StandardKey.Find // Ctrl+F
+        onTriggered: findReplaceBar.openFind()
+    }
+    Action {
+        id: replaceAction
+        text: "Replace"
+        shortcut: StandardKey.Replace // Ctrl+H
+        onTriggered: findReplaceBar.openReplace()
     }
     Action {
         id: undoAction
@@ -289,7 +318,33 @@ Page {
         id: richTextController
         textDocument: editorArea.textDocument
     }
+    TextAnalyzer{
+        id: textAnalyzer
+    }
+    Timer{
+        id: countDebounceTimer
+        interval: 60
+        repeat: false
+        onTriggered: textAnalyzer.calculateCount(editorArea.textDocument)
+    }
 
+    FindReplaceController {
+        id: findReplaceController
+        textDocument: editorArea.textDocument
+
+        onScrollToPosition: function(pos) {
+            editorArea.cursorPosition = pos
+            let rect = editorArea.positionToRectangle(pos)
+            let targetY = rect.y - (editorFlickable.height / 2)
+            editorFlickable.contentY = Math.max(0, Math.min(targetY, editorFlickable.contentHeight - editorFlickable.height))
+        }
+
+        onTextModified: {
+            root.isDirtyState = true
+            countDebounceTimer.restart()
+            root.refreshCheckboxOverlay()
+        }
+    }
 
     ColorDialog {
         id: colorPickerDialog
@@ -470,6 +525,7 @@ Page {
 
         // --- CONTENT EDITOR ---
         Flickable {
+            id: editorFlickable
             Layout.fillWidth: true
             Layout.fillHeight: true
             flickableDirection: Flickable.VerticalFlick
@@ -517,6 +573,7 @@ Page {
                     root.isDirtyState = true
                     // Refresh checkbox overlay in case the user pressed Enter or deleted a block
                     root.refreshCheckboxOverlay()
+                    countDebounceTimer.restart()
                 }
                 onCursorPositionChanged: {
                     if (editorArea.inputMethodComposing)
@@ -597,5 +654,62 @@ Page {
             }
 
         }
+
+        // bottom bar
+        Rectangle {
+            id: floatingFooterBar
+            Layout.fillWidth: true
+            Layout.preferredHeight: 44
+            color: ThemeManager.bgCard
+            border.color: ThemeManager.lineBorder
+            border.width: 1
+            radius: ThemeManager.radiusDefault
+
+            // Popup anchored to expand ABOVE floatingFooterBar
+            FindReplaceBar {
+                id: findReplaceBar
+                controller: findReplaceController
+                parent: floatingFooterBar
+                x: 10
+                y: -implicitHeight - 8
+            }
+
+            RowLayout {
+                anchors.fill: parent
+                anchors.leftMargin: 10
+                anchors.rightMargin: 10
+                spacing: 8
+
+                // Find trigger pill / icon on the left of the footer bar
+                DCharRoundPill {
+                    id: findTriggerBtn
+                    interactive: true
+                    icon: "🔍"
+                    label: "Find"
+                    value: findReplaceController.hasMatches
+                        ? (findReplaceController.currentMatch + "/" + findReplaceController.matchCount)
+                        : "Ctrl+F"
+                    tooltipText: "Find & Replace(Ctrl+F / Ctrl+H)"
+                    onClicked: findReplaceBar.toggle()
+                }
+
+                //right-aligned
+                Item {
+                    Layout.fillWidth: true
+                }
+
+                DCharRoundPill {
+                    label: "Words"
+                    value: textAnalyzer.wordsCount.toString()
+                    tooltipText: "Total words in this entry"
+                }
+                DCharRoundPill {
+                    label: "Chars"
+                    value: textAnalyzer.charsCount.toString()
+                    tooltipText: "Total characters in this entry"
+                }
+            }
+        }
+
     }
 }

@@ -123,6 +123,7 @@ set(APP_QML_FILES
     ui/common/micro-elements/DCharSwitch.qml
     ui/common/micro-elements/DCharComboBox.qml
     ui/common/micro-elements/ProgressRing.qml
+    ui/common/micro-elements/DCharRoundPill.qml
     ui/common/richtext-micro-elements/CheckboxToggleButton.qml
     ui/common/tabs-settings/AppearanceTab.qml
     ui/common/tabs-settings/SecurityTab.qml
@@ -143,6 +144,7 @@ else()
         ui/desktop/EditorToolbar.qml
         ui/desktop/SidebarView.qml
         ui/desktop/HomeView.qml
+        ui/desktop/FindReplaceBar.qml
     )
 endif()
 
@@ -175,7 +177,9 @@ qt_add_qml_module(appDCharVault
         viewmodel/TextHighlighter.h
         viewmodel/RichTextController.h
         viewmodel/DiarySearchModel.h
-         viewmodel/PriorityViewModel.h
+        viewmodel/PriorityViewModel.h
+        viewmodel/TextAnalyzer.h
+        viewmodel/FindReplaceController.h
 
         viewmodel/LoginViewModel.cpp
         viewmodel/DiaryViewModel.cpp
@@ -188,6 +192,8 @@ qt_add_qml_module(appDCharVault
         viewmodel/RichTextController.cpp
         viewmodel/DiarySearchModel.cpp
         viewmodel/PriorityViewModel.cpp
+        viewmodel/TextAnalyzer.cpp
+        viewmodel/FindReplaceController.cpp
 )
 
 # The auto-generated qmltyperegistrations.cpp does #include <TextHighlighter.h>
